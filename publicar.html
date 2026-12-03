@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Publicar en TikTok · Candil Negro Publicador</title>
+<style>
+:root{--bg:#0f0b09;--card:#1c1512;--line:#3a2c23;--text:#f1dcc0;--muted:#b49c80;--accent:#f7932f;--ok:#7ed39b;--bad:#ff7a6b}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px;line-height:1.5;background:var(--bg);color:var(--text)}
+a{color:var(--accent)}h1{font-size:1.4rem;margin:.5rem 0 1rem}h2{font-size:1rem;margin:0 0 .5rem;color:#ffe3a3}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:16px;flex-wrap:wrap}.row>*{flex:1 1 240px}
+video{width:100%;max-height:420px;border-radius:10px;background:#000}
+.acct{display:flex;align-items:center;gap:10px}.acct img{width:44px;height:44px;border-radius:50%}
+select,textarea{width:100%;background:#120d0b;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+label.t{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+label.dis{opacity:.45}.small{font-size:.85rem;color:var(--muted)}.warn{color:var(--bad)}
+button{background:var(--accent);color:#1a0f08;border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:1rem;cursor:pointer;width:100%}
+button:disabled{background:#4a3a2e;color:#8d7964;cursor:not-allowed}
+#out{display:none;border-color:var(--ok)}#code{font-family:ui-monospace,monospace;font-size:1rem}
+</style></head><body>
+<h1>🕯️ Publicar en TikTok <span class="small">/ Post to TikTok</span></h1>
+<div id="err" class="card warn" style="display:none"></div>
+<div id="app" style="display:none">
+  <div class="card acct"><img src="icono.png" alt="">
+    <div><div class="small">Se publicará en la cuenta / Posting to</div><strong id="nick"></strong> <span class="small" id="user"></span></div></div>
+  <div class="row">
+    <div class="card"><h2>Vídeo / Video</h2><video id="vid" controls playsinline preload="metadata"></video>
+      <div class="small" id="durinfo"></div></div>
+    <div class="card"><h2>Texto / Caption</h2><textarea id="cap" rows="9" readonly></textarea>
+      <div class="small">Solicitud n.º <span id="num"></span></div></div>
+  </div>
+  <div class="card"><h2>¿Quién puede verlo? / Who can view this video</h2>
+    <select id="priv"><option value="" selected disabled>Elige la privacidad / Select privacy</option></select>
+    <div class="small" id="privnote"></div></div>
+  <div class="card"><h2>Permitir a los usuarios / Allow users to</h2>
+    <label class="t" id="lc"><span>Comentar / Comment</span><input type="checkbox" id="c"></label>
+    <label class="t" id="ld"><span>Dúo / Duet</span><input type="checkbox" id="d"></label>
+    <label class="t" id="ls"><span>Stitch</span><input type="checkbox" id="s"></label></div>
+  <div class="card"><h2>Contenido comercial / Commercial content disclosure</h2>
+    <label class="t"><span>Este vídeo promociona una marca, producto o servicio<br><span class="small">This video promotes a brand, product or service</span></span><input type="checkbox" id="cc"></label>
+    <div id="ccopts" style="display:none;padding-left:12px">
+      <label class="t"><span>Tu marca / Your brand<br><span class="small">Se etiquetará como «Contenido promocional» / Labeled as "Promotional content"</span></span><input type="checkbox" id="yb"></label>
+      <label class="t"><span>Contenido de marca / Branded content<br><span class="small">Se etiquetará como «Colaboración pagada» / Labeled as "Paid partnership"</span></span><input type="checkbox" id="bc"></label>
+      <div class="small warn" id="ccwarn"></div></div></div>
+  <div class="card"><h2>Contenido generado con IA / AI-generated content</h2>
+    <label class="t"><span>Etiquetar como contenido generado con IA<br><span class="small">Label as AI-generated content</span></span><input type="checkbox" id="ai" checked></label></div>
+  <p class="small" id="consent"></p>
+  <button id="post" disabled>Publicar / Post</button>
+  <div class="small" id="why" style="margin-top:6px"></div>
+  <div class="card" id="out"><h2>✅ Confirmación lista / Confirmation ready</h2>
+    <p>Copia este texto y pégaselo a Claude en el chat de la sesión; con él se publica el vídeo en TikTok tal como lo has elegido. Puede tardar unos minutos en aparecer en tu perfil.<br>
+    <span class="small">Paste this confirmation in the publishing session; the video is then posted with these settings. It may take a few minutes to appear on your profile.</span></p>
+    <p id="code"></p><button id="copy" type="button">Copiar / Copy</button></div>
+</div>
+<p class="small"><a href="./">Candil Negro Publicador</a> · <a href="legal/privacidad.html">Privacidad</a> · <a href="legal/condiciones.html">Condiciones</a></p>
+<script>
+const $=id=>document.getElementById(id);
+const PRIV={PUBLIC_TO_EVERYONE:"Todo el mundo / Everyone",MUTUAL_FOLLOW_FRIENDS:"Amigos / Friends",FOLLOWER_OF_CREATOR:"Seguidores / Followers",SELF_ONLY:"Solo yo / Only me"};
+function fail(m){$("err").textContent=m;$("err").style.display="block"}
+let D;
+try{
+  const raw=new URLSearchParams(location.search).get("d");
+  if(!raw) throw new Error("Falta la solicitud: abre el enlace que te envía Claude. / Missing request link.");
+  const b=atob(raw.replace(/-/g,"+").replace(/_/g,"/"));
+  const x=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));
+  if(!x.v||!x.v.startsWith("https://manuelferjo.github.io/candilnegro-videos/")) throw new Error("El vídeo no está en el dominio verificado. / Video is not on the verified domain.");
+  if(!Number.isInteger(x.n)||!Array.isArray(x.priv)||!x.priv.length) throw new Error("Solicitud incompleta. / Incomplete request.");
+  D=x;
+}catch(e){D=null;fail(e.message)}
+if(D){
+  $("app").style.display="block";
+  $("nick").textContent=D.nick;$("user").textContent="@"+D.user;$("num").textContent=D.n;
+  $("vid").src=D.v;$("cap").value=D.t;
+  for(const p of D.priv){const o=document.createElement("option");o.value=p;o.textContent=PRIV[p]||p;$("priv").appendChild(o)}
+  if(D.priv.length===1&&D.priv[0]==="SELF_ONLY") $("privnote").textContent="Mientras la app no esté verificada por TikTok, solo se puede publicar en privado. / Until the app is audited, only private posts are allowed.";
+  for(const [k,l,f] of [["c","lc","cd"],["d","ld","dd"],["s","ls","sd"]]) if(D[f]){$(k).disabled=true;$(l).classList.add("dis");$(l).title="Desactivado en tu cuenta / Disabled in your account settings"}
+  $("vid").addEventListener("loadedmetadata",()=>{const d=$("vid").duration;D.dur=d;
+    $("durinfo").textContent=`${Math.round(d)} s · máximo de tu cuenta / account max: ${D.max} s`;
+    if(D.max&&d>D.max){$("durinfo").classList.add("warn")}update()});
+  ["priv","c","d","s","cc","yb","bc","ai"].forEach(id=>$(id).addEventListener("change",update));
+  update();
+}
+function update(){
+  const cc=$("cc").checked,yb=$("yb").checked,bc=$("bc").checked,p=$("priv").value;
+  $("ccopts").style.display=cc?"block":"none";
+  const self=[...$("priv").options].find(o=>o.value==="SELF_ONLY");
+  if(self){self.disabled=cc&&bc;self.title=self.disabled?"El contenido de marca no puede ser privado / Branded content visibility cannot be set to private":""}
+  if(cc&&bc&&p==="SELF_ONLY"){$("priv").value=""}
+  $("ccwarn").textContent=cc&&!yb&&!bc?"Indica si es tu marca, contenido de marca o ambos. / You need to indicate if your content promotes yourself, a third party, or both.":"";
+  let txt="Al publicar, aceptas la <a href='https://www.tiktok.com/legal/page/global/music-usage-confirmation/en' target='_blank'>Confirmación de uso de música de TikTok</a> / By posting, you agree to TikTok's Music Usage Confirmation";
+  if(cc&&bc) txt="Al publicar, aceptas la <a href='https://www.tiktok.com/legal/page/global/bc-policy/en' target='_blank'>Política de contenido de marca</a> y la <a href='https://www.tiktok.com/legal/page/global/music-usage-confirmation/en' target='_blank'>Confirmación de uso de música</a> de TikTok / By posting, you agree to TikTok's Branded Content Policy and Music Usage Confirmation";
+  $("consent").innerHTML=txt;
+  const why=[];if(!$("priv").value)why.push("elige la privacidad / select privacy");
+  if(cc&&!yb&&!bc)why.push("completa el contenido comercial / complete the commercial content disclosure");
+  if(D&&D.max&&D.dur&&D.dur>D.max)why.push("el vídeo supera la duración máxima / video too long");
+  $("post").disabled=why.length>0;$("why").textContent=why.length?"Falta / Missing: "+why.join(" · "):"";
+}
+$("post")&&$("post").addEventListener("click",()=>{
+  const yn=b=>b?"sí":"no",cc=$("cc").checked;
+  const com=!cc?"no":($("yb").checked&&$("bc").checked?"ambos":$("bc").checked?"marca-ajena":"mi-marca");
+  $("code").textContent=`sí ${D.n} · privacidad=${$("priv").value} · comentarios=${yn($("c").checked)} · duo=${yn($("d").checked)} · stitch=${yn($("s").checked)} · comercial=${com} · ia=${yn($("ai").checked)}`;
+  $("out").style.display="block";$("out").scrollIntoView({behavior:"smooth"});
+});
+$("copy")&&$("copy").addEventListener("click",()=>navigator.clipboard.writeText($("code").textContent));
+</script>
+</body></html>

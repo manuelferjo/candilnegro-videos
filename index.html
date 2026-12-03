@@ -1,8 +1,12 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Candil Negro Publicador</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 16px;line-height:1.6;background:#0f0b09;color:#f1dcc0}a{color:#f7932f}</style></head><body>
 <h1>🕯️ Candil Negro Publicador</h1><p>Herramienta privada del canal <a href="https://youtube.com/@candilnegrohistorias">Candil Negro</a> para publicar sus propios vídeos con las APIs oficiales de TikTok, Instagram y YouTube.</p>
+<p><button id="login" style="background:#f7932f;color:#1a0f08;border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:1rem;cursor:pointer">Iniciar sesión con TikTok / Log in with TikTok</button></p>
+<p style="font-size:.85rem;color:#b49c80">Permisos que se piden / Requested scopes: user.info.basic (ver tu nombre de cuenta), video.upload (enviar a tus borradores), video.publish (publicar lo que tú confirmes).</p>
 <p><a href="legal/privacidad.html">Política de privacidad</a> · <a href="legal/condiciones.html">Condiciones de uso</a></p><div id="code" style="display:none;margin-top:2rem;padding:1rem;border:1px solid #f7932f;border-radius:8px">
 <p><strong>✅ Autorización recibida.</strong> Copia esta dirección completa y pégasela a Claude en el chat:</p>
 <textarea id="u" rows="4" style="width:100%;background:#1c1512;color:#f1dcc0" readonly></textarea>
 <button onclick="navigator.clipboard.writeText(document.getElementById('u').value)">Copiar</button></div>
 <script>if(location.search.includes('code=')||location.search.includes('error=')){document.getElementById('code').style.display='block';document.getElementById('u').value=location.href;}</script>
+<script>document.getElementById('login').onclick=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);const st=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');
+location.href='https://www.tiktok.com/v2/auth/authorize/?'+new URLSearchParams({client_key:'sbaw9fvtguvpjsug7i',response_type:'code',scope:'user.info.basic,video.upload,video.publish',redirect_uri:'https://manuelferjo.github.io/candilnegro-videos/',state:st})};</script>
 </body></html>
