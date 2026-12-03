@@ -67,7 +67,7 @@ try{
 }catch(e){D=null;fail(e.message)}
 if(D){
   $("app").style.display="block";
-  $("nick").textContent=D.nick;$("user").textContent="@"+D.user;$("num").textContent=D.n;
+  $("nick").textContent=D.nick;if(D.av&&D.av.startsWith("https://")){document.querySelector(".acct img").src=D.av}$("user").textContent="@"+D.user;$("num").textContent=D.n;
   $("vid").src=D.v;$("cap").value=D.t;
   for(const p of D.priv){const o=document.createElement("option");o.value=p;o.textContent=PRIV[p]||p;$("priv").appendChild(o)}
   if(D.priv.length===1&&D.priv[0]==="SELF_ONLY") $("privnote").textContent="Mientras la app no esté verificada por TikTok, solo se puede publicar en privado. / Until the app is audited, only private posts are allowed.";
