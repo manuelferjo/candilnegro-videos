@@ -56,15 +56,27 @@ const $=id=>document.getElementById(id);
 const PRIV={PUBLIC_TO_EVERYONE:"Todo el mundo / Everyone",MUTUAL_FOLLOW_FRIENDS:"Amigos / Friends",FOLLOWER_OF_CREATOR:"Seguidores / Followers",SELF_ONLY:"Solo yo / Only me"};
 function fail(m){$("err").textContent=m;$("err").style.display="block"}
 let D;
+(async()=>{
 try{
-  const raw=new URLSearchParams(location.search).get("d");
-  if(!raw) throw new Error("Falta la solicitud: abre el enlace que te envía Claude. / Missing request link.");
-  const b=atob(raw.replace(/-/g,"+").replace(/_/g,"/"));
-  const x=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));
+  const q=new URLSearchParams(location.search);let x;
+  if(q.get("n")){
+    if(!/^\d+$/.test(q.get("n"))) throw new Error("Solicitud no válida. / Invalid request.");
+    const r=await fetch("solicitudes/"+q.get("n")+".json",{cache:"no-store"});
+    if(!r.ok) throw new Error("No encuentro esa solicitud (espera 1 minuto y recarga). / Request not found yet, reload in a minute.");
+    x=await r.json();
+  }else{
+    const raw=q.get("d");
+    if(!raw) throw new Error("Falta la solicitud: abre el enlace que te envía Claude. / Missing request link.");
+    const b=atob(raw.replace(/-/g,"+").replace(/_/g,"/"));
+    x=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));
+  }
   if(!x.v||!x.v.startsWith("https://manuelferjo.github.io/candilnegro-videos/")) throw new Error("El vídeo no está en el dominio verificado. / Video is not on the verified domain.");
   if(!Number.isInteger(x.n)||!Array.isArray(x.priv)||!x.priv.length) throw new Error("Solicitud incompleta. / Incomplete request.");
   D=x;
 }catch(e){D=null;fail(e.message)}
+start();
+})();
+function start(){
 if(D){
   $("app").style.display="block";
   $("nick").textContent=D.nick;if(D.av&&D.av.startsWith("https://")){document.querySelector(".acct img").src=D.av}$("user").textContent="@"+D.user;$("num").textContent=D.n;
@@ -77,6 +89,7 @@ if(D){
     if(D.max&&d>D.max){$("durinfo").classList.add("warn")}update()});
   ["priv","c","d","s","cc","yb","bc","ai"].forEach(id=>$(id).addEventListener("change",update));
   update();
+}
 }
 function update(){
   const cc=$("cc").checked,yb=$("yb").checked,bc=$("bc").checked,p=$("priv").value;
